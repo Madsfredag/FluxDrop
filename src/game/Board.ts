@@ -54,18 +54,19 @@ export function worldToBoard(
   return { x: c.x + rx, y: c.y + ry };
 }
 
+/** Converts board (container local) position to world/game position. Matches Pixi container transform. */
 export function boardToWorld(
   boardPos: Vec2,
   board: BoardState
 ): Vec2 {
   const c = boardCenter();
-  const dx = boardPos.x - c.x + board.drift.x;
-  const dy = boardPos.y - c.y + board.drift.y;
+  const dx = boardPos.x - c.x;
+  const dy = boardPos.y - c.y;
   const cos = Math.cos(board.rotationRad);
   const sin = Math.sin(board.rotationRad);
   const rx = (dx * cos - dy * sin) * board.scale;
   const ry = (dx * sin + dy * cos) * board.scale;
-  return { x: c.x + rx, y: c.y + ry };
+  return { x: c.x + board.drift.x + rx, y: c.y + board.drift.y + ry };
 }
 
 export function jiggleOffset(time: number, blobId: number): Vec2 {

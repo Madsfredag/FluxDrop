@@ -26,11 +26,13 @@ export interface Vec2 {
 
 export type ModifierType = 'magnet' | 'phase' | 'echo' | 'unstable' | null;
 
-export const PRESSURE_SAME = 1.0;
-export const PRESSURE_DIFF = 0.3;
-export const PRESSURE_DECAY_PER_SEC = 0.15;
-export const EXPLODE_THRESHOLD_BASE = 3;
-export const EXPLODE_THRESHOLD_PER_MASS = 0.5;
+/** Same-color hit: enough to pop in one shot for normal blobs */
+export const PRESSURE_SAME = 2.6;
+export const PRESSURE_DIFF = 0.25;
+export const PRESSURE_DECAY_PER_SEC = 0.2;
+/** Low threshold so one same-color hit = explode (threshold ~2.0–2.5 for typical mass) */
+export const EXPLODE_THRESHOLD_BASE = 1.8;
+export const EXPLODE_THRESHOLD_PER_MASS = 0.35;
 export const BLOB_RADIUS_BASE = 18;
 export const BLOB_RADIUS_PER_MASS = 2;
 export const ORB_RADIUS = 10;

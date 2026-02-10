@@ -6,7 +6,7 @@ import {
   BLOB_RADIUS_BASE,
   BLOB_RADIUS_PER_MASS,
 } from './types';
-import { EXPLOSION_RADIUS, IMPULSE_FALLOFF, PRESSURE_TRANSFER } from './constants';
+import { BLOB_SINK_SPEED, EXPLOSION_RADIUS, IMPULSE_FALLOFF, PRESSURE_TRANSFER } from './constants';
 
 export interface BlobState {
   id: number;
@@ -50,7 +50,7 @@ export function updateBlob(blob: BlobState, dt: number): void {
   if (blob.dead) return;
   blob.pressure = Math.max(0, blob.pressure - PRESSURE_DECAY_PER_SEC * dt);
   blob.position.x += blob.velocity.x * dt;
-  blob.position.y += blob.velocity.y * dt;
+  blob.position.y += blob.velocity.y * dt + BLOB_SINK_SPEED * dt;
   const damp = 0.92;
   blob.velocity.x *= damp;
   blob.velocity.y *= damp;

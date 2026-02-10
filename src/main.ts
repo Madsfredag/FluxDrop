@@ -1,5 +1,13 @@
 import './style.css';
 import { FluxDropGame } from './game/Game';
+import {
+  unlockAudio,
+  playShoot,
+  playHitSame,
+  playHitWrong,
+  playExplosion,
+  playGameOver,
+} from './sound';
 
 const HIGH_SCORE_KEY = 'fluxdrop_high';
 
@@ -56,6 +64,7 @@ function main(): void {
   }
 
   function startGame(): void {
+    unlockAudio();
     startScreen?.classList.add('hidden');
     gameOverEl?.classList.remove('visible');
     if (game) {
@@ -64,16 +73,22 @@ function main(): void {
     }
     game = new FluxDropGame(container as HTMLElement, {
       onScore: () => {},
-      onGameOver: () => {},
+      onGameOver: () => {
+        playGameOver();
+      },
       onFrame: (score, gameOver) => updateUI(score, gameOver),
+      onShoot: () => playShoot(),
+      onHitSame: () => playHitSame(),
+      onHitWrong: () => playHitWrong(),
       onExplosion: () => {
+        playExplosion();
         if (container) {
           container.style.animation = 'none';
           container.offsetHeight;
-          container.style.animation = 'shake 0.15s ease-out';
+          container.style.animation = 'shake 0.2s ease-out';
           setTimeout(() => {
             container.style.animation = '';
-          }, 150);
+          }, 200);
         }
       },
     });

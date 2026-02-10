@@ -49,6 +49,9 @@ export interface FluxDropGameOptions {
   onScore?: (score: number) => void;
   onGameOver?: (score: number) => void;
   onExplosion?: () => void;
+  onHitSame?: () => void;
+  onHitWrong?: () => void;
+  onShoot?: () => void;
   onFrame?: (score: number, gameOver: boolean) => void;
 }
 
@@ -71,7 +74,11 @@ export class FluxDropGame {
   private orbGraphic: Graphics | null = null;
   private shooterGraphic: Graphics | null = null;
   private aimLine: Graphics | null = null;
+  private particles: { x: number; y: number; vx: number; vy: number; life: number; maxLife: number; color: number; r: number }[] = [];
+  private particleGraphic: Graphics | null = null;
   private palette = { ...PALETTE_DEFAULT };
+  private comboCount = 0;
+  private comboResetTimer = 0;
 
   constructor(private mount: HTMLElement, options: FluxDropGameOptions = {}) {
     this.options = options;
@@ -101,6 +108,8 @@ export class FluxDropGame {
     this.container.addChild(this.aimLine);
     this.shooterGraphic = new Graphics();
     this.container.addChild(this.shooterGraphic);
+    this.particleGraphic = new Graphics();
+    this.boardContainer.addChild(this.particleGraphic);
 
     this.setupInput();
     this.spawnInitialBlobs();
@@ -181,6 +190,26 @@ export class FluxDropGame {
     launchOrb(this.orb, this.shooter.aimAngleRad);
     shuffleNextOrb(this.shooter);
     this.shooter.canShoot = false;
+    this.options.onShoot?.();
+  }
+
+  private spawnExplosionParticles(x: number, y: number, color: number): void {
+    const n = 10 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < n; i++) {
+      const angle = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+      const speed = 60 + Math.random() * 100;
+      const life = 0.3 + Math.random() * 0.2;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life,
+        maxLife: life,
+        color,
+        r: 4 + Math.random() * 8,
+      });
+    }
   }
 
   private circleCollision(
@@ -222,8 +251,13 @@ export class FluxDropGame {
           addPressure(blob, same, same ? PRESSURE_SAME : PRESSURE_DIFF);
           blob.mass += 0.15;
           this.orb.active = false;
-          this.score += same ? 2 : 1;
-          this.options.onScore?.(this.score);
+          if (same) {
+            this.score += 2;
+            this.options.onScore?.(this.score);
+            this.options.onHitSame?.();
+          } else {
+            this.options.onHitWrong?.();
+          }
           break;
         }
       }
@@ -253,20 +287,28 @@ export class FluxDropGame {
       for (const blob of this.blobs) {
         const threshold = explosionThreshold(blob.mass) * explodeThresholdScale;
         if (blob.dead || blob.pressure < threshold) continue;
+        this.spawnExplosionParticles(blob.position.x, blob.position.y, this.palette[blob.color]);
         explode(blob, this.blobs);
         anyExploded = true;
-        this.options.onExplosion?.();
-        this.score += 5;
+        this.comboCount++;
+        this.comboResetTimer = 0.8;
+        const comboBonus = this.comboCount > 1 ? Math.min(this.comboCount * 2, 15) : 0;
+        this.score += 5 + comboBonus;
         this.options.onScore?.(this.score);
+        this.options.onExplosion?.();
         break;
       }
     }
+    this.comboResetTimer -= deltaSec;
+    if (this.comboResetTimer <= 0) this.comboCount = 0;
 
     const shooterY = shooterLineY();
+    const deathMargin = 35;
     for (const blob of this.blobs) {
       if (blob.dead) continue;
       const wy = boardToWorld(blob.position, this.boardState).y;
-      if (wy + blobRadius(blob.mass) > shooterY - 20) {
+      const r = blobRadius(blob.mass);
+      if (wy + r > shooterY - deathMargin) {
         this.gameOver = true;
         this.options.onGameOver?.(this.score);
         break;
@@ -278,6 +320,13 @@ export class FluxDropGame {
       this.spawnTimer = 0;
       this.trySpawnBlob();
     }
+
+    for (const p of this.particles) {
+      p.x += p.vx * deltaSec;
+      p.y += p.vy * deltaSec;
+      p.life -= deltaSec;
+    }
+    this.particles = this.particles.filter((p) => p.life > 0);
 
     this.blobs = this.blobs.filter((b) => !b.dead);
     const aliveIds = new Set(this.blobs.map((b) => b.id));
@@ -295,6 +344,17 @@ export class FluxDropGame {
   private draw(_dt: number): void {
     const g = this.app!.renderer;
     if (!g) return;
+
+    if (this.particleGraphic) {
+      this.particleGraphic.clear();
+      for (const p of this.particles) {
+        const t = 1 - p.life / p.maxLife;
+        const alpha = 1 - t;
+        const r = p.r * (1 + t * 1.5);
+        this.particleGraphic.circle(p.x, p.y, r);
+        this.particleGraphic.fill({ color: p.color, alpha: alpha * 0.9 });
+      }
+    }
 
     for (const [id, graphic] of this.blobGraphics) {
       const blob = this.blobs.find((b) => b.id === id);
