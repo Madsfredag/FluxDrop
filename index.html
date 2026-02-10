@@ -11,7 +11,9 @@
 </head>
 <body>
   <div id="app">
-    <div id="game-container"></div>
+    <div id="game-container">
+      <div id="combo-popup" aria-hidden="true"></div>
+    </div>
     <div id="ui">
       <div id="score-bar">
         <span id="score">0</span>
@@ -25,11 +27,12 @@
     <div id="game-over">
       <h2>Game Over</h2>
       <p id="final-score">0</p>
+      <p class="new-record" id="new-record">New record!</p>
       <button id="play-again">Play Again</button>
     </div>
     <div id="start-screen">
       <h1>Flux Drop</h1>
-      <p>Drag to aim, release to shoot.<br>Match colors to build pressure — then watch it blow.</p>
+      <p>Drag to aim, release to shoot.<br>Match colors to pop — chain explosions for combos.</p>
       <button id="start-btn">Play</button>
     </div>
   </div>

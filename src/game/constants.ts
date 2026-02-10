@@ -1,5 +1,5 @@
 export const GAME_WIDTH = 400;
-export const GAME_HEIGHT = 700;
+export const GAME_HEIGHT = 825;
 export const GRAVITY = 0;
 /** Pixels per second blobs drift downward so the board fills and game ends */
 export const BLOB_SINK_SPEED = 18;

@@ -41,18 +41,18 @@ import type { ModifierType } from './types';
 const BLOB_SPAWN_INTERVAL = 2.5;
 const MODIFIER_CHECK_INTERVAL = 12;
 const INITIAL_BLOBS = 8;
-const MIN_BLOB_DIST = 45;
+const MIN_BLOB_DIST = 100;
 
 export type GameEvent = 'score' | 'gameover' | 'explosion';
 
 export interface FluxDropGameOptions {
   onScore?: (score: number) => void;
   onGameOver?: (score: number) => void;
-  onExplosion?: () => void;
+  onExplosion?: (combo: number) => void;
   onHitSame?: () => void;
   onHitWrong?: () => void;
   onShoot?: () => void;
-  onFrame?: (score: number, gameOver: boolean) => void;
+  onFrame?: (score: number, gameOver: boolean, combo: number) => void;
 }
 
 export class FluxDropGame {
@@ -74,6 +74,7 @@ export class FluxDropGame {
   private orbGraphic: Graphics | null = null;
   private shooterGraphic: Graphics | null = null;
   private aimLine: Graphics | null = null;
+  private dangerLine: Graphics | null = null;
   private particles: { x: number; y: number; vx: number; vy: number; life: number; maxLife: number; color: number; r: number }[] = [];
   private particleGraphic: Graphics | null = null;
   private palette = { ...PALETTE_DEFAULT };
@@ -106,6 +107,8 @@ export class FluxDropGame {
     this.container.addChild(this.orbGraphic);
     this.aimLine = new Graphics();
     this.container.addChild(this.aimLine);
+    this.dangerLine = new Graphics();
+    this.container.addChild(this.dangerLine);
     this.shooterGraphic = new Graphics();
     this.container.addChild(this.shooterGraphic);
     this.particleGraphic = new Graphics();
@@ -194,11 +197,11 @@ export class FluxDropGame {
   }
 
   private spawnExplosionParticles(x: number, y: number, color: number): void {
-    const n = 10 + Math.floor(Math.random() * 6);
+    const n = 14 + Math.floor(Math.random() * 8);
     for (let i = 0; i < n; i++) {
-      const angle = (Math.PI * 2 * i) / n + Math.random() * 0.5;
-      const speed = 60 + Math.random() * 100;
-      const life = 0.3 + Math.random() * 0.2;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 80 + Math.random() * 120;
+      const life = 0.35 + Math.random() * 0.25;
       this.particles.push({
         x,
         y,
@@ -207,7 +210,7 @@ export class FluxDropGame {
         life,
         maxLife: life,
         color,
-        r: 4 + Math.random() * 8,
+        r: 5 + Math.random() * 10,
       });
     }
   }
@@ -295,7 +298,7 @@ export class FluxDropGame {
         const comboBonus = this.comboCount > 1 ? Math.min(this.comboCount * 2, 15) : 0;
         this.score += 5 + comboBonus;
         this.options.onScore?.(this.score);
-        this.options.onExplosion?.();
+        this.options.onExplosion?.(this.comboCount);
         break;
       }
     }
@@ -338,7 +341,7 @@ export class FluxDropGame {
     }
 
     this.draw(deltaSec);
-    this.options.onFrame?.(this.score, this.gameOver);
+    this.options.onFrame?.(this.score, this.gameOver, this.comboCount);
   }
 
   private draw(_dt: number): void {
@@ -350,10 +353,19 @@ export class FluxDropGame {
       for (const p of this.particles) {
         const t = 1 - p.life / p.maxLife;
         const alpha = 1 - t;
-        const r = p.r * (1 + t * 1.5);
+        const r = p.r * (1 + t * 1.8);
         this.particleGraphic.circle(p.x, p.y, r);
-        this.particleGraphic.fill({ color: p.color, alpha: alpha * 0.9 });
+        this.particleGraphic.fill({ color: p.color, alpha: alpha * 0.85 });
       }
+    }
+
+    const shooterY = shooterLineY();
+    if (this.dangerLine) {
+      this.dangerLine.clear();
+      this.dangerLine.rect(0, shooterY - 55, GAME_WIDTH, 50);
+      this.dangerLine.fill({ color: 0xff4757, alpha: 0.06 });
+      this.dangerLine.rect(0, shooterY - 52, GAME_WIDTH, 2);
+      this.dangerLine.fill({ color: 0xff4757, alpha: 0.25 });
     }
 
     for (const [id, graphic] of this.blobGraphics) {
@@ -367,12 +379,16 @@ export class FluxDropGame {
       const x = blob.position.x + blob.jiggleOffset.x;
       const y = blob.position.y + blob.jiggleOffset.y;
       const color = this.palette[blob.color];
-      const pressureRatio = Math.min(1, blob.pressure / (3 + blob.mass));
+      const pressureRatio = Math.min(1, blob.pressure / (2.5 + blob.mass));
       graphic.clear();
+      if (pressureRatio > 0.4) {
+        graphic.circle(x, y, r + 6);
+        graphic.fill({ color, alpha: 0.12 * pressureRatio });
+      }
       graphic.circle(x, y, r);
-      graphic.fill({ color, alpha: 0.85 });
+      graphic.fill({ color, alpha: 0.9 });
       graphic.circle(x, y, r);
-      graphic.stroke({ width: 2, color: 0xffffff, alpha: 0.3 + pressureRatio * 0.5 });
+      graphic.stroke({ width: pressureRatio > 0.6 ? 3 : 2, color: 0xffffff, alpha: 0.25 + pressureRatio * 0.55 });
     }
 
     if (this.orbGraphic) {
@@ -389,13 +405,13 @@ export class FluxDropGame {
     }
 
     if (this.aimLine && this.shooter.canShoot && !this.orb?.active) {
-      const len = 50;
+      const len = 72;
       const sx = this.shooter.position.x + Math.sin(this.shooter.aimAngleRad) * len;
       const sy = this.shooter.position.y - Math.cos(this.shooter.aimAngleRad) * len;
       this.aimLine.clear();
       this.aimLine.moveTo(this.shooter.position.x, this.shooter.position.y);
       this.aimLine.lineTo(sx, sy);
-      this.aimLine.stroke({ width: 3, color: 0xffffff, alpha: 0.6 });
+      this.aimLine.stroke({ width: 3, color: 0xffffff, alpha: 0.7 });
     } else if (this.aimLine) {
       this.aimLine.clear();
     }
@@ -407,16 +423,18 @@ export class FluxDropGame {
     if (!this.shooterGraphic) return;
     this.shooterGraphic.clear();
     const c = this.palette[this.shooter.currentOrbColor];
-    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 22);
-    this.shooterGraphic.fill({ color: 0x1a1a22, alpha: 1 });
-    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 22);
-    this.shooterGraphic.stroke({ width: 2, color: c, alpha: 0.9 });
-    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 14);
-    this.shooterGraphic.fill({ color: c, alpha: 0.9 });
+    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 24);
+    this.shooterGraphic.fill({ color: 0x14141a, alpha: 1 });
+    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 24);
+    this.shooterGraphic.stroke({ width: 2.5, color: c, alpha: 1 });
+    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 15);
+    this.shooterGraphic.fill({ color: c, alpha: 1 });
     if (this.shooter.canShoot && !this.orb?.active) {
       const next = this.palette[this.shooter.nextOrbColor];
-      this.shooterGraphic.circle(this.shooter.position.x - 28, this.shooter.position.y, 8);
-      this.shooterGraphic.fill({ color: next, alpha: 0.6 });
+      this.shooterGraphic.circle(this.shooter.position.x - 32, this.shooter.position.y, 10);
+      this.shooterGraphic.fill({ color: next, alpha: 0.85 });
+      this.shooterGraphic.circle(this.shooter.position.x - 32, this.shooter.position.y, 10);
+      this.shooterGraphic.stroke({ width: 1.5, color: 0xffffff, alpha: 0.4 });
     }
   }
 
@@ -434,6 +452,10 @@ export class FluxDropGame {
 
   isGameOver(): boolean {
     return this.gameOver;
+  }
+
+  getCombo(): number {
+    return this.comboCount;
   }
 
   destroy(): void {

@@ -53,12 +53,12 @@ export function playShoot(): void {
   osc.connect(gain);
   gain.connect(c.destination);
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(320, now);
-  osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
-  gain.gain.setValueAtTime(0.15, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  osc.frequency.setValueAtTime(380, now);
+  osc.frequency.exponentialRampToValueAtTime(160, now + 0.06);
+  gain.gain.setValueAtTime(0.18, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
   osc.start(now);
-  osc.stop(now + 0.1);
+  osc.stop(now + 0.08);
 }
 
 export function playHitSame(): void {
@@ -71,7 +71,7 @@ export function playHitWrong(): void {
   setTimeout(() => playTone(120, 0.08, 'sine', 0.06), 40);
 }
 
-export function playExplosion(): void {
+export function playExplosion(combo = 1): void {
   const c = getContext();
   if (!c) return;
   const now = c.currentTime;
@@ -80,12 +80,26 @@ export function playExplosion(): void {
   osc.connect(gain);
   gain.connect(c.destination);
   osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(150, now);
-  osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
-  gain.gain.setValueAtTime(0.2, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  const baseFreq = 140 + Math.min(combo * 8, 40);
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+  gain.gain.setValueAtTime(0.22, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
   osc.start(now);
-  osc.stop(now + 0.25);
+  osc.stop(now + 0.28);
+  if (combo >= 2) {
+    const osc2 = c.createOscillator();
+    const gain2 = c.createGain();
+    osc2.connect(gain2);
+    gain2.connect(c.destination);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(200 + combo * 15, now);
+    osc2.frequency.exponentialRampToValueAtTime(80, now + 0.12);
+    gain2.gain.setValueAtTime(0.08, now);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc2.start(now);
+    osc2.stop(now + 0.15);
+  }
 }
 
 export function playGameOver(): void {

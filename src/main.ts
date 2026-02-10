@@ -35,12 +35,15 @@ function main(): void {
   const playAgainBtn = document.getElementById('play-again');
   const startBtn = document.getElementById('start-btn');
   const nextOrbHint = document.getElementById('next-orb-hint');
+  const comboPopup = document.getElementById('combo-popup');
+  const newRecordEl = document.getElementById('new-record');
 
   if (!container || !startScreen || !gameOverEl || !scoreEl || !highScoreEl) return;
 
   let game: FluxDropGame | null = null;
+  let comboHideTimeout: number | null = null;
 
-  function updateUI(score: number, gameOver: boolean): void {
+  function updateUI(score: number, gameOver: boolean, combo: number): void {
     if (scoreEl) scoreEl.textContent = String(score);
     if (highScoreEl) highScoreEl.textContent = `Best ${getHighScore()}`;
     if (game && nextOrbHint) {
@@ -57,8 +60,11 @@ function main(): void {
     if (gameOver && game && finalScoreEl && gameOverEl) {
       const s = game.getScore();
       const high = getHighScore();
-      if (s > high) setHighScore(s);
+      const isNewRecord = s > high;
+      if (isNewRecord) setHighScore(s);
       finalScoreEl.textContent = `Score: ${s}`;
+      if (newRecordEl) newRecordEl.style.display = isNewRecord ? 'block' : 'none';
+      gameOverEl.classList.toggle('new-record-visible', isNewRecord);
       gameOverEl.classList.add('visible');
     }
   }
@@ -67,6 +73,11 @@ function main(): void {
     unlockAudio();
     startScreen?.classList.add('hidden');
     gameOverEl?.classList.remove('visible');
+    gameOverEl?.classList.remove('new-record-visible');
+    if (newRecordEl) newRecordEl.style.display = 'none';
+    if (comboPopup) comboPopup.classList.remove('visible');
+    if (comboHideTimeout != null) window.clearTimeout(comboHideTimeout);
+    comboHideTimeout = null;
     if (game) {
       game.destroy();
       game = null;
@@ -76,19 +87,28 @@ function main(): void {
       onGameOver: () => {
         playGameOver();
       },
-      onFrame: (score, gameOver) => updateUI(score, gameOver),
+      onFrame: (score, gameOver, combo) => updateUI(score, gameOver, combo),
       onShoot: () => playShoot(),
       onHitSame: () => playHitSame(),
       onHitWrong: () => playHitWrong(),
-      onExplosion: () => {
-        playExplosion();
+      onExplosion: (combo) => {
+        playExplosion(combo);
+        if (combo >= 2 && comboPopup) {
+          if (comboHideTimeout != null) window.clearTimeout(comboHideTimeout);
+          comboPopup.textContent = `COMBO x${combo}!`;
+          comboPopup.classList.add('visible');
+          comboHideTimeout = window.setTimeout(() => {
+            comboPopup.classList.remove('visible');
+            comboHideTimeout = null;
+          }, 650);
+        }
         if (container) {
           container.style.animation = 'none';
           container.offsetHeight;
-          container.style.animation = 'shake 0.2s ease-out';
+          container.style.animation = `shake ${0.16 + combo * 0.02}s ease-out`;
           setTimeout(() => {
             container.style.animation = '';
-          }, 200);
+          }, 280);
         }
       },
     });
