@@ -1,0 +1,9 @@
+export const GAME_WIDTH = 400;
+export const GAME_HEIGHT = 700;
+export const GRAVITY = 0;
+export const WALL_BOUNCE_DAMP = 0.85;
+export const IMPULSE_FALLOFF = 0.7;
+export const PRESSURE_TRANSFER = 0.4;
+export const EXPLOSION_RADIUS = 80;
+export const MODIFIER_DURATION_MS = 8000;
+export const MODIFIER_CHANCE = 0.12;

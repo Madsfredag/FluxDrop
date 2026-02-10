@@ -1,0 +1,1 @@
+{"root":["./src/main.ts","./src/game/blob.ts","./src/game/board.ts","./src/game/game.ts","./src/game/orb.ts","./src/game/shooter.ts","./src/game/constants.ts","./src/game/types.ts"],"version":"5.6.3"}
