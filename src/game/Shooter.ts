@@ -2,35 +2,40 @@ import type { ColorId, Vec2 } from './types';
 import { COLORS } from './types';
 import { GAME_WIDTH, GAME_HEIGHT } from './constants';
 
+const SHOOTER_Y_RATIO = 0.92;
+
 export interface ShooterState {
   position: Vec2;
   aimAngleRad: number;
   currentOrbColor: ColorId;
-  nextOrbColor: ColorId;
+  nextOrbColors: [ColorId, ColorId, ColorId];
   canShoot: boolean;
   dragStart: Vec2 | null;
-}
-
-const SHOOTER_Y_RATIO = 0.92;
-
-export function createShooter(): ShooterState {
-  return {
-    position: { x: GAME_WIDTH / 2, y: GAME_HEIGHT * SHOOTER_Y_RATIO },
-    aimAngleRad: 0,
-    currentOrbColor: randomColor(),
-    nextOrbColor: randomColor(),
-    canShoot: true,
-    dragStart: null,
-  };
 }
 
 function randomColor(): ColorId {
   return COLORS[Math.floor(Math.random() * COLORS.length)] as ColorId;
 }
 
+function fillNextQueue(): [ColorId, ColorId, ColorId] {
+  return [randomColor(), randomColor(), randomColor()];
+}
+
+export function createShooter(): ShooterState {
+  return {
+    position: { x: GAME_WIDTH / 2, y: GAME_HEIGHT * SHOOTER_Y_RATIO },
+    aimAngleRad: 0,
+    currentOrbColor: randomColor(),
+    nextOrbColors: fillNextQueue(),
+    canShoot: true,
+    dragStart: null,
+  };
+}
+
 export function shuffleNextOrb(shooter: ShooterState): void {
-  shooter.currentOrbColor = shooter.nextOrbColor;
-  shooter.nextOrbColor = randomColor();
+  const [first, second, third] = shooter.nextOrbColors;
+  shooter.currentOrbColor = first;
+  shooter.nextOrbColors = [second, third, randomColor()];
 }
 
 export function setAimFromDrag(shooter: ShooterState, worldX: number, worldY: number): void {

@@ -34,7 +34,6 @@ function main(): void {
   const finalScoreEl = document.getElementById('final-score');
   const playAgainBtn = document.getElementById('play-again');
   const startBtn = document.getElementById('start-btn');
-  const nextOrbHint = document.getElementById('next-orb-hint');
   const comboPopup = document.getElementById('combo-popup');
   const newRecordEl = document.getElementById('new-record');
 
@@ -43,20 +42,9 @@ function main(): void {
   let game: FluxDropGame | null = null;
   let comboHideTimeout: number | null = null;
 
-  function updateUI(score: number, gameOver: boolean, combo: number): void {
+  function updateUI(score: number, gameOver: boolean, _combo: number): void {
     if (scoreEl) scoreEl.textContent = String(score);
     if (highScoreEl) highScoreEl.textContent = `Best ${getHighScore()}`;
-    if (game && nextOrbHint) {
-      const nextColor = game.getNextOrbColor();
-      const names: Record<number, string> = {
-        0: 'Red',
-        1: 'Blue',
-        2: 'Green',
-        3: 'Yellow',
-        4: 'Magenta',
-      };
-      nextOrbHint.textContent = `Next: ${names[nextColor]}`;
-    }
     if (gameOver && game && finalScoreEl && gameOverEl) {
       const s = game.getScore();
       const high = getHighScore();

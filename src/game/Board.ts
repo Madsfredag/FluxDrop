@@ -40,21 +40,7 @@ export function boardCenter(): Vec2 {
   return { x: GAME_WIDTH / 2, y: GAME_HEIGHT / 2 };
 }
 
-export function worldToBoard(
-  world: Vec2,
-  board: BoardState
-): Vec2 {
-  const c = boardCenter();
-  const dx = world.x - c.x;
-  const dy = world.y - c.y;
-  const cos = Math.cos(-board.rotationRad);
-  const sin = Math.sin(-board.rotationRad);
-  const rx = (dx * cos - dy * sin) / board.scale - board.drift.x;
-  const ry = (dx * sin + dy * cos) / board.scale - board.drift.y;
-  return { x: c.x + rx, y: c.y + ry };
-}
-
-/** Converts board (container local) position to world/game position. Matches Pixi container transform. */
+/** Board position to world (screen) position. Matches Pixi container transform. */
 export function boardToWorld(
   boardPos: Vec2,
   board: BoardState

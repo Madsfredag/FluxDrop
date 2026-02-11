@@ -60,10 +60,6 @@ export function addPressure(blob: BlobState, sameColor: boolean, amount: number 
   blob.pressure += sameColor ? amount : amount * 0.3;
 }
 
-export function shouldExplode(blob: BlobState): boolean {
-  return !blob.dead && blob.pressure >= explosionThreshold(blob.mass);
-}
-
 export function explode(
   blob: BlobState,
   allBlobs: BlobState[],
@@ -87,8 +83,4 @@ export function explode(
       other.pressure += blob.pressure * PRESSURE_TRANSFER * falloff;
     }
   }
-}
-
-export function distance(a: BlobState, b: BlobState): number {
-  return Math.hypot(b.position.x - a.position.x, b.position.y - a.position.y);
 }

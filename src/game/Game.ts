@@ -43,8 +43,6 @@ const MODIFIER_CHECK_INTERVAL = 12;
 const INITIAL_BLOBS = 8;
 const MIN_BLOB_DIST = 100;
 
-export type GameEvent = 'score' | 'gameover' | 'explosion';
-
 export interface FluxDropGameOptions {
   onScore?: (score: number) => void;
   onGameOver?: (score: number) => void;
@@ -422,19 +420,26 @@ export class FluxDropGame {
   private drawShooter(): void {
     if (!this.shooterGraphic) return;
     this.shooterGraphic.clear();
+    const cx = this.shooter.position.x;
+    const cy = this.shooter.position.y;
     const c = this.palette[this.shooter.currentOrbColor];
-    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 24);
+    this.shooterGraphic.circle(cx, cy, 24);
     this.shooterGraphic.fill({ color: 0x14141a, alpha: 1 });
-    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 24);
+    this.shooterGraphic.circle(cx, cy, 24);
     this.shooterGraphic.stroke({ width: 2.5, color: c, alpha: 1 });
-    this.shooterGraphic.circle(this.shooter.position.x, this.shooter.position.y, 15);
+    this.shooterGraphic.circle(cx, cy, 15);
     this.shooterGraphic.fill({ color: c, alpha: 1 });
     if (this.shooter.canShoot && !this.orb?.active) {
-      const next = this.palette[this.shooter.nextOrbColor];
-      this.shooterGraphic.circle(this.shooter.position.x - 32, this.shooter.position.y, 10);
-      this.shooterGraphic.fill({ color: next, alpha: 0.85 });
-      this.shooterGraphic.circle(this.shooter.position.x - 32, this.shooter.position.y, 10);
-      this.shooterGraphic.stroke({ width: 1.5, color: 0xffffff, alpha: 0.4 });
+      const dx = 28;
+      const r = 9;
+      this.shooter.nextOrbColors.forEach((colorId, i) => {
+        const x = cx - 38 - i * dx;
+        const col = this.palette[colorId];
+        this.shooterGraphic!.circle(x, cy, r);
+        this.shooterGraphic!.fill({ color: col, alpha: i === 0 ? 1 : 0.9 - i * 0.15 });
+        this.shooterGraphic!.circle(x, cy, r);
+        this.shooterGraphic!.stroke({ width: 1.5, color: 0xffffff, alpha: i === 0 ? 0.5 : 0.3 });
+      });
     }
   }
 
@@ -443,7 +448,7 @@ export class FluxDropGame {
   }
 
   getNextOrbColor(): ColorId {
-    return this.shooter.nextOrbColor;
+    return this.shooter.nextOrbColors[0];
   }
 
   getCurrentOrbColor(): ColorId {
